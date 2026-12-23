@@ -1,23 +1,25 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 const {
   join,
   login,
+  refresh,
+  logout,
   passwordResetRequest,
   passwordReset,
-} = require('../controller/UserController');
+} = require("../controller/UserController");
 router.use(express.json());
 
-// 회원가입
-router.post('/join', join);
+router.post("/join", join);
 
-// 로그인
-router.post('/login', login);
+router.post("/login", login);
 
-// 비밀번호 초기화 요청
-router.post('/reset', passwordResetRequest);
+router.post("/refresh", refresh);
 
-// 비밀번호 초기화
-router.put('/reset', passwordReset);
+router.post("/logout", logout);
+
+router.post("/reset", passwordResetRequest);
+
+router.put("/reset", passwordReset);
 
 module.exports = router;

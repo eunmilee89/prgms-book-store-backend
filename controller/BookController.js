@@ -48,6 +48,12 @@ const allBooks = (req, res) => {
 const bookDetail = (req, res) => {
   const id = parseInt(req.params.id);
   const auth = ensureAuthorization(req);
+  // 만료된 토큰은 클라이언트가 재발급 후 재시도할 수 있도록 401로 알린다
+  if (auth instanceof jwt.TokenExpiredError) {
+    return res
+      .status(StatusCodes.UNAUTHORIZED)
+      .json({ message: "로그인 세션이 만료되었습니다." });
+  }
   const userId = auth instanceof jwt.JsonWebTokenError ? null : auth.id;
 
   const sql = `SELECT books.*, books.pub_date AS pubDate,

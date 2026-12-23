@@ -1,9 +1,15 @@
 const conn = require("../mariadb");
 const { StatusCodes } = require("http-status-codes");
-const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const dotenv = require("dotenv");
-dotenv.config();
+const {
+  REFRESH_TOKEN_DAYS,
+  signAccessToken,
+  createRefreshToken,
+  hashRefreshToken,
+  setRefreshCookie,
+  clearRefreshCookie,
+  getRefreshToken,
+} = require("../token");
 
 const hash = (password, salt) =>
   crypto.pbkdf2Sync(password, salt, 10000, 10, "sha512").toString("base64");
@@ -53,19 +59,93 @@ const login = (req, res) => {
       return res.status(StatusCodes.UNAUTHORIZED).end();
     }
 
-    const token = jwt.sign(
-      {
-        id: loginUser.id,
-        email: loginUser.email,
-      },
-      process.env.PRIVATE_KEY,
-      {
-        expiresIn: "1h",
-        issuer: "eunmi",
+    conn.query(
+      "DELETE FROM refreshTokens WHERE user_id = ? AND expires_at <= NOW()",
+      [loginUser.id],
+      (err) => {
+        if (err) console.log(err);
       },
     );
 
-    return res.status(StatusCodes.OK).json({ token });
+    const refreshToken = createRefreshToken();
+    const insertSql = `INSERT INTO refreshTokens (user_id, token_hash, expires_at)
+      VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))`;
+    const values = [
+      loginUser.id,
+      hashRefreshToken(refreshToken),
+      REFRESH_TOKEN_DAYS,
+    ];
+    conn.query(insertSql, values, (err) => {
+      if (err) {
+        console.log(err);
+        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
+      }
+
+      setRefreshCookie(res, refreshToken);
+      return res
+        .status(StatusCodes.OK)
+        .json({ accessToken: signAccessToken(loginUser) });
+    });
+  });
+};
+
+const refresh = (req, res) => {
+  const unauthorized = () =>
+    res
+      .status(StatusCodes.UNAUTHORIZED)
+      .json({ message: "로그인이 필요합니다." });
+
+  const oldToken = getRefreshToken(req);
+  if (!oldToken) return unauthorized();
+
+  const newToken = createRefreshToken();
+  const newHash = hashRefreshToken(newToken);
+
+  const sql = `UPDATE refreshTokens
+    SET token_hash = ?, expires_at = DATE_ADD(NOW(), INTERVAL ? DAY)
+    WHERE token_hash = ? AND expires_at > NOW()`;
+  const values = [newHash, REFRESH_TOKEN_DAYS, hashRefreshToken(oldToken)];
+  conn.query(sql, values, (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
+    }
+    if (result.affectedRows === 0) return unauthorized();
+
+    const userSql = `SELECT users.id, users.email
+      FROM refreshTokens JOIN users ON refreshTokens.user_id = users.id
+      WHERE token_hash = ?`;
+    conn.query(userSql, [newHash], (err, users) => {
+      if (err) {
+        console.log(err);
+        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
+      }
+      if (!users[0]) return unauthorized();
+
+      setRefreshCookie(res, newToken);
+      return res
+        .status(StatusCodes.OK)
+        .json({ accessToken: signAccessToken(users[0]) });
+    });
+  });
+};
+
+const logout = (req, res) => {
+  const done = () => {
+    clearRefreshCookie(res);
+    return res.status(StatusCodes.OK).json({ message: "로그아웃 완료" });
+  };
+
+  const token = getRefreshToken(req);
+  if (!token) return done();
+
+  const sql = "DELETE FROM refreshTokens WHERE token_hash = ?";
+  conn.query(sql, [hashRefreshToken(token)], (err) => {
+    if (err) {
+      console.log(err);
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
+    }
+    return done();
   });
 };
 
@@ -105,8 +185,24 @@ const passwordReset = (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(StatusCodes.BAD_REQUEST).end();
     }
-    return res.status(StatusCodes.OK).json({ message: "비밀번호 변경 완료" });
+
+    const deleteSql =
+      "DELETE FROM refreshTokens WHERE user_id = (SELECT id FROM users WHERE email = ?)";
+    conn.query(deleteSql, [email], (err) => {
+      if (err) {
+        console.log(err);
+        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
+      }
+      return res.status(StatusCodes.OK).json({ message: "비밀번호 변경 완료" });
+    });
   });
 };
 
-module.exports = { join, login, passwordResetRequest, passwordReset };
+module.exports = {
+  join,
+  login,
+  refresh,
+  logout,
+  passwordResetRequest,
+  passwordReset,
+};

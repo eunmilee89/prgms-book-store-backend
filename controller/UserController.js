@@ -75,7 +75,7 @@ const login = (req, res) => {
       hashRefreshToken(refreshToken),
       REFRESH_TOKEN_DAYS,
     ];
-    conn.query(insertSql, values, (err) => {
+    conn.query(insertSql, values, async (err) => {
       if (err) {
         console.log(err);
         return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
@@ -84,7 +84,7 @@ const login = (req, res) => {
       setRefreshCookie(res, refreshToken);
       return res
         .status(StatusCodes.OK)
-        .json({ accessToken: signAccessToken(loginUser) });
+        .json({ accessToken: await signAccessToken(loginUser) });
     });
   });
 };
@@ -115,7 +115,7 @@ const refresh = (req, res) => {
     const userSql = `SELECT users.id, users.email
       FROM refreshTokens JOIN users ON refreshTokens.user_id = users.id
       WHERE token_hash = ?`;
-    conn.query(userSql, [newHash], (err, users) => {
+    conn.query(userSql, [newHash], async (err, users) => {
       if (err) {
         console.log(err);
         return res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
@@ -125,7 +125,7 @@ const refresh = (req, res) => {
       setRefreshCookie(res, newToken);
       return res
         .status(StatusCodes.OK)
-        .json({ accessToken: signAccessToken(users[0]) });
+        .json({ accessToken: await signAccessToken(users[0]) });
     });
   });
 };

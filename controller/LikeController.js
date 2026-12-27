@@ -1,6 +1,6 @@
 const conn = require("../mariadb");
 const { StatusCodes } = require("http-status-codes");
-const jwt = require("jsonwebtoken");
+const jwt = require("../jwt");
 const ensureAuthorization = require("../auth");
 
 const unauthorized = (res, auth) =>
@@ -11,8 +11,8 @@ const unauthorized = (res, auth) =>
         : "로그인이 필요합니다.",
   });
 
-const addLike = (req, res) => {
-  const auth = ensureAuthorization(req);
+const addLike = async (req, res) => {
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const likedBookId = parseInt(req.params.id);
@@ -34,8 +34,8 @@ const addLike = (req, res) => {
   });
 };
 
-const removeLike = (req, res) => {
-  const auth = ensureAuthorization(req);
+const removeLike = async (req, res) => {
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const likedBookId = parseInt(req.params.id);

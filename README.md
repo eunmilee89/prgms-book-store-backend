@@ -10,7 +10,7 @@ Express.js + MySQL(MariaDB) 기반의 REST API 서버로, 프론트엔드와 연
 | Runtime         | Node.js                                                          |
 | Framework       | Express.js                                                       |
 | 데이터베이스    | MySQL / MariaDB (mysql2, 주문 API는 `mysql2/promise` + 트랜잭션) |
-| 인증            | JWT access token (jsonwebtoken) + refresh token (httpOnly 쿠키)  |
+| 인증            | JWT access token (jose) + refresh token (httpOnly 쿠키)          |
 | 비밀번호 암호화 | Node.js `crypto` (pbkdf2 + salt)                                 |
 | CORS            | cors                                                             |
 | 쿠키            | cookie-parser                                                    |

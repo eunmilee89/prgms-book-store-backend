@@ -1,6 +1,6 @@
 const mysql = require("mysql2/promise");
 const { StatusCodes } = require("http-status-codes");
-const jwt = require("jsonwebtoken");
+const jwt = require("../jwt");
 const ensureAuthorization = require("../auth");
 const dotenv = require("dotenv");
 dotenv.config();
@@ -22,7 +22,7 @@ const unauthorized = (res, auth) =>
   });
 
 const order = async (req, res) => {
-  const auth = ensureAuthorization(req);
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const { items, delivery, totalQuantity, totalPrice, firstBookTitle } =
@@ -95,7 +95,7 @@ const deleteCartItems = async (conn, items, userId) => {
 };
 
 const getOrders = async (req, res) => {
-  const auth = ensureAuthorization(req);
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   let conn;
@@ -124,7 +124,7 @@ const getOrders = async (req, res) => {
 };
 
 const getOrderDetail = async (req, res) => {
-  const auth = ensureAuthorization(req);
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const orderId = parseInt(req.params.id);

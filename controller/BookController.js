@@ -1,6 +1,6 @@
 const conn = require("../mariadb");
 const { StatusCodes } = require("http-status-codes");
-const jwt = require("jsonwebtoken");
+const jwt = require("../jwt");
 const ensureAuthorization = require("../auth");
 
 const allBooks = (req, res) => {
@@ -45,9 +45,9 @@ const allBooks = (req, res) => {
   });
 };
 
-const bookDetail = (req, res) => {
+const bookDetail = async (req, res) => {
   const id = parseInt(req.params.id);
-  const auth = ensureAuthorization(req);
+  const auth = await ensureAuthorization(req);
   // 만료된 토큰은 클라이언트가 재발급 후 재시도할 수 있도록 401로 알린다
   if (auth instanceof jwt.TokenExpiredError) {
     return res

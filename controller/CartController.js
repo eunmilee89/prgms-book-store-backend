@@ -1,6 +1,6 @@
 const conn = require("../mariadb");
 const { StatusCodes } = require("http-status-codes");
-const jwt = require("jsonwebtoken");
+const jwt = require("../jwt");
 const ensureAuthorization = require("../auth");
 
 const unauthorized = (res, auth) =>
@@ -11,8 +11,8 @@ const unauthorized = (res, auth) =>
         : "로그인이 필요합니다.",
   });
 
-const addToCart = (req, res) => {
-  const auth = ensureAuthorization(req);
+const addToCart = async (req, res) => {
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const { bookId, quantity } = req.body;
@@ -29,8 +29,8 @@ const addToCart = (req, res) => {
   });
 };
 
-const getCartItems = (req, res) => {
-  const auth = ensureAuthorization(req);
+const getCartItems = async (req, res) => {
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const { selected } = req.body ?? {};
@@ -54,8 +54,8 @@ const getCartItems = (req, res) => {
   });
 };
 
-const removeCartItems = (req, res) => {
-  const auth = ensureAuthorization(req);
+const removeCartItems = async (req, res) => {
+  const auth = await ensureAuthorization(req);
   if (auth instanceof jwt.JsonWebTokenError) return unauthorized(res, auth);
 
   const cartItemId = parseInt(req.params.id);
